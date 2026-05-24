@@ -1,0 +1,345 @@
+/* ─── Design Tokens ─── */
+:root {
+  --font-primary: 'Outfit', system-ui, -apple-system, sans-serif;
+  --clr-bg: #0a0a0f;
+  --clr-surface: rgba(255, 255, 255, 0.06);
+  --clr-surface-hover: rgba(255, 255, 255, 0.12);
+  --clr-glass: rgba(15, 15, 25, 0.65);
+  --clr-glass-border: rgba(255, 255, 255, 0.1);
+  --clr-text: #f0eef6;
+  --clr-text-muted: rgba(240, 238, 246, 0.55);
+  --clr-accent-1: #c084fc;  /* Purple */
+  --clr-accent-2: #f472b6;  /* Pink */
+  --clr-accent-3: #fb923c;  /* Amber */
+  --grad-brand: linear-gradient(135deg, var(--clr-accent-1), var(--clr-accent-2), var(--clr-accent-3));
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-glow: 0 0 30px rgba(192, 132, 252, 0.15);
+  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ─── Reset & Base ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--clr-bg);
+  font-family: var(--font-primary);
+  color: var(--clr-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Loading Overlay ─── */
+#loading-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--clr-bg);
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#loading-overlay.hidden {
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.loader-content {
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+  text-align: center; padding: 20px;
+}
+.gem-spinner {
+  animation: spin-gem 3s linear infinite;
+}
+@keyframes spin-gem {
+  0%   { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(180deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+.loader-title {
+  font-size: 2rem; font-weight: 700; letter-spacing: -0.02em;
+  background: var(--grad-brand);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.loader-status {
+  font-size: 0.9rem; color: var(--clr-text-muted); font-weight: 300;
+}
+.progress-track {
+  width: 200px; height: 3px; border-radius: 3px;
+  background: var(--clr-surface);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0%;
+  background: var(--grad-brand);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* ─── AR Container ─── */
+#ar-container {
+  position: relative; width: 100vw; height: 100vh;
+  overflow: hidden; background: #000;
+}
+#webcam {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* Mirror for selfie view */
+}
+#webcam.hidden { display: none; }
+#photo-source {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  display: none;
+  background: #111;
+}
+#photo-source.active { display: block; }
+#output_canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Fallback actions on loading overlay */
+.fallback-actions {
+  display: flex; flex-direction: column; gap: 10px;
+  align-items: center; margin-top: 8px;
+}
+.fallback-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 28px;
+  border: none; border-radius: 100px;
+  font-family: var(--font-primary);
+  font-size: 0.95rem; font-weight: 600;
+  color: #fff; cursor: pointer;
+  background: var(--grad-brand);
+  box-shadow: 0 4px 20px rgba(192, 132, 252, 0.3);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.fallback-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 6px 28px rgba(192, 132, 252, 0.45);
+}
+.fallback-btn:active { transform: scale(0.97); }
+.fallback-hint {
+  font-size: 0.78rem; color: var(--clr-text-muted); font-weight: 300;
+}
+
+/* ─── Top Bar ─── */
+#top-bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+  animation: fadeSlideDown 0.6s ease 0.3s both;
+}
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+}
+.brand-name {
+  font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em;
+  background: var(--grad-brand);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.top-actions {
+  display: flex; gap: 8px;
+}
+.icon-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px;
+  border: 1px solid var(--clr-glass-border);
+  border-radius: 50%;
+  background: var(--clr-glass);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  color: var(--clr-text);
+  cursor: pointer;
+  transition: background var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
+}
+.icon-btn:hover {
+  background: var(--clr-surface-hover);
+  border-color: var(--clr-accent-1);
+  transform: scale(1.08);
+}
+.icon-btn:active { transform: scale(0.95); }
+
+/* ─── Jewelry Panel ─── */
+#jewelry-panel {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 30;
+  padding: 18px 20px 24px;
+  background: var(--clr-glass);
+  backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border-top: 1px solid var(--clr-glass-border);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  animation: fadeSlideUp 0.6s ease 0.5s both;
+}
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.panel-header {
+  display: flex; flex-direction: column; gap: 12px;
+  margin-bottom: 16px;
+}
+.panel-title {
+  font-size: 0.8rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--clr-text-muted);
+}
+.category-tabs {
+  display: flex; gap: 6px;
+}
+.cat-tab {
+  padding: 7px 16px; border: none;
+  border-radius: 100px;
+  font-family: var(--font-primary);
+  font-size: 0.82rem; font-weight: 500;
+  color: var(--clr-text-muted);
+  background: var(--clr-surface);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.cat-tab:hover {
+  color: var(--clr-text);
+  background: var(--clr-surface-hover);
+}
+.cat-tab.active {
+  color: #fff;
+  background: var(--grad-brand);
+  box-shadow: 0 2px 12px rgba(192, 132, 252, 0.3);
+}
+
+/* ─── Jewelry Carousel ─── */
+.jewelry-carousel {
+  display: flex; gap: 12px;
+  overflow-x: auto; overflow-y: hidden;
+  padding-bottom: 4px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.jewelry-carousel::-webkit-scrollbar { display: none; }
+
+.jewelry-item {
+  flex: 0 0 auto;
+  width: 72px; height: 72px;
+  border-radius: var(--radius-md);
+  border: 2px solid transparent;
+  background: var(--clr-surface);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 4px;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color var(--transition-fast), transform var(--transition-fast), background var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+}
+.jewelry-item::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: var(--grad-brand);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+.jewelry-item:hover {
+  transform: translateY(-3px) scale(1.04);
+  border-color: var(--clr-accent-1);
+}
+.jewelry-item:hover::before { opacity: 0.1; }
+.jewelry-item.selected {
+  border-color: var(--clr-accent-2);
+  background: var(--clr-surface-hover);
+}
+.jewelry-item.selected::before { opacity: 0.18; }
+
+.jewelry-item .jewel-emoji {
+  position: relative; z-index: 1;
+  font-size: 1.6rem;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+}
+.jewelry-item .jewel-label {
+  position: relative; z-index: 1;
+  font-size: 0.6rem; font-weight: 500;
+  color: var(--clr-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Toast Notification ─── */
+.toast {
+  position: absolute;
+  top: 80px; left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  padding: 10px 22px;
+  border-radius: 100px;
+  background: var(--clr-glass);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--clr-glass-border);
+  font-size: 0.85rem; font-weight: 400;
+  color: var(--clr-text);
+  opacity: 1;
+  transition: opacity var(--transition-smooth), transform var(--transition-smooth);
+  z-index: 50;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.toast.hidden {
+  opacity: 0; transform: translateX(-50%) translateY(-18px);
+  pointer-events: none;
+}
+
+/* ─── Screenshot Flash Effect ─── */
+.screenshot-flash {
+  position: fixed; inset: 0; z-index: 100;
+  background: white;
+  animation: flash 0.35s ease forwards;
+  pointer-events: none;
+}
+@keyframes flash {
+  0%   { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
+/* ─── Tracking Indicator Dot ─── */
+.tracking-status {
+  position: absolute;
+  top: 18px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 14px;
+  border-radius: 100px;
+  background: var(--clr-glass);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--clr-glass-border);
+  font-size: 0.72rem; font-weight: 400;
+  color: var(--clr-text-muted);
+  animation: fadeSlideDown 0.6s ease 0.8s both;
+}
+.tracking-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.5);
+  animation: pulse-dot 2s ease infinite;
+}
+.tracking-dot.no-face { background: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.5); }
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 480px) {
+  #top-bar { padding: 12px 14px; }
+  #jewelry-panel { padding: 14px 14px 20px; }
+  .jewelry-item { width: 62px; height: 62px; }
+  .jewelry-item .jewel-emoji { font-size: 1.35rem; }
+  .brand-name { font-size: 1rem; }
+}

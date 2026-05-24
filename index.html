@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TryOn Gems — Free WebAR Jewelry Try-On</title>
+  <meta name="description" content="Try on jewelry virtually using your webcam. Powered by MediaPipe AI face tracking and Three.js 3D rendering — completely free, no watermarks.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ── Loading Overlay ── -->
+  <div id="loading-overlay">
+    <div class="loader-content">
+      <div class="gem-spinner">
+        <svg viewBox="0 0 80 80" width="80" height="80">
+          <polygon points="40,5 75,30 65,70 15,70 5,30" fill="none" stroke="url(#gemGrad)" stroke-width="2"/>
+          <polygon points="40,15 60,30 55,58 25,58 20,30" fill="none" stroke="url(#gemGrad2)" stroke-width="1.5" opacity="0.5"/>
+          <defs>
+            <linearGradient id="gemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc"/>
+              <stop offset="50%" stop-color="#f472b6"/>
+              <stop offset="100%" stop-color="#fb923c"/>
+            </linearGradient>
+            <linearGradient id="gemGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#c084fc"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h1 class="loader-title">TryOn Gems</h1>
+      <p class="loader-status" id="loading-status">Initializing AI tracking models…</p>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Main AR Container ── -->
+  <div id="ar-container">
+    <video id="webcam" autoplay playsinline></video>
+    <img id="photo-source" alt="Uploaded photo" />
+    <canvas id="output_canvas"></canvas>
+    <input type="file" id="file-input" accept="image/*" hidden />
+
+    <!-- ── Top Bar ── -->
+    <header id="top-bar">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 32 32" width="28" height="28">
+          <polygon points="16,2 30,12 25,28 7,28 2,12" fill="none" stroke="url(#brandGrad)" stroke-width="2"/>
+          <defs>
+            <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc"/>
+              <stop offset="100%" stop-color="#f472b6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-name">TryOn Gems</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-screenshot" class="icon-btn" title="Take Screenshot" aria-label="Take Screenshot">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+        </button>
+        <button id="btn-upload" class="icon-btn" title="Upload Photo" aria-label="Upload Photo">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </button>
+        <button id="btn-flip" class="icon-btn" title="Flip Camera" aria-label="Flip Camera">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <polyline points="1 20 1 14 7 14"/>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Bottom Jewelry Selector Panel ── -->
+    <nav id="jewelry-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Choose Jewelry</h2>
+        <div class="category-tabs" role="tablist">
+          <button class="cat-tab active" role="tab" aria-selected="true" data-category="earrings">Earrings</button>
+          <button class="cat-tab" role="tab" aria-selected="false" data-category="necklaces">Necklaces</button>
+          <button class="cat-tab" role="tab" aria-selected="false" data-category="nose-rings">Nose Rings</button>
+          <button class="cat-tab" role="tab" aria-selected="false" data-category="rings">Rings</button>
+          <button class="cat-tab" role="tab" aria-selected="false" data-category="bracelets">Bracelets</button>
+        </div>
+      </div>
+      <div class="jewelry-carousel" id="jewelry-carousel">
+        <!-- Jewelry items are populated by JS -->
+      </div>
+    </nav>
+
+    <!-- ── Info Toast ── -->
+    <div id="toast" class="toast hidden" role="alert" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
